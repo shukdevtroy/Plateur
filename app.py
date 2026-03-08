@@ -1,4 +1,4 @@
-import gradio as gr #
+import gradio as gr
 import base64
 import re
 from openai import OpenAI
@@ -288,7 +288,7 @@ hr {
 }
 """
 
-with gr.Blocks(css=css, title="🍽️ Dish Image Generator — Riverflow V2 Fast") as demo:
+with gr.Blocks(title="🍽️ Dish Image Generator — Riverflow V2 Fast") as demo:
 
     # ── Header ──────────────────────────────────────────────────────────────
     gr.HTML("""
@@ -348,7 +348,6 @@ with gr.Blocks(css=css, title="🍽️ Dish Image Generator — Riverflow V2 Fas
                     type="filepath",
                     elem_classes="image-output",
                     height=460,
-                    show_download_button=True,
                 )
                 status_output = gr.Textbox(
                     label="Status",
@@ -409,4 +408,4 @@ with gr.Blocks(css=css, title="🍽️ Dish Image Generator — Riverflow V2 Fas
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    demo.launch(share=False)
+    demo.launch(share=False, css=css)
