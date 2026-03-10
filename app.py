@@ -370,10 +370,10 @@ with gr.Blocks(title="🍽️ Dish Image Generator — Riverflow V2 Fast") as de
         gap:28px;
         flex-wrap:wrap;
     ">
-      <span>💰 <strong style="color:#c4bdb4">1K image</strong> — $0.02</span>
-      <span>💰 <strong style="color:#c4bdb4">2K image</strong> — $0.04</span>
-      <span>⚡ <strong style="color:#c4bdb4">Model</strong> — sourceful/riverflow-v2-fast</span>
-      <span>🚫 4K output not supported</span>
+      <span style="color:#c4bdb4">💰 <strong style="color:#c4bdb4">1K image</strong> — $0.02</span>
+      <span style="color:#c4bdb4">💰 <strong style="color:#c4bdb4">2K image</strong> — $0.04</span>
+      <span style="color:#c4bdb4">⚡ <strong style="color:#c4bdb4">Model</strong> — sourceful/riverflow-v2-fast</span>
+      <span style="color:#c4bdb4">🚫 4K output not supported</span>
     </div>
     """)
 
@@ -387,7 +387,7 @@ with gr.Blocks(title="🍽️ Dish Image Generator — Riverflow V2 Fast") as de
         font-weight:500;
         letter-spacing:0.08em;
         text-transform:uppercase;
-        color:#7a6e61;
+        color: white;
         margin:0 0 8px 4px;
     ">✦ Example Recipes — click any row to load</p>
     """)
