@@ -300,6 +300,9 @@ input[type="range"] { accent-color: #c8933a !important; }
 .info-item strong { color: #b8a880 !important; font-weight: 600; }
 .info-item.free strong { color: #5fcf7a !important; }
 
+.white-title {
+    color: #d4a650 !important
+}
 /* ── Examples table ── */
 .examples-label {
     font-size: 0.76rem; font-weight: 700;
@@ -517,14 +520,14 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
 
     gr.HTML('<div style="height:8px"></div>')
 
-    gr.Markdown("## 🎨 Style Presets")
+    gr.Markdown("## 🎨 Style Presets", elem_classes="white-title")
 
     for style_name, prompt in STYLE_PRESETS.items():
         with gr.Accordion(style_name, open=False):
             gr.Textbox(
                 value=prompt,
                 label="Prompt",
-                lines=4,
+                lines=2,
                 interactive=False
             )
 
