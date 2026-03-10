@@ -15,10 +15,10 @@ SIZE_OPTIONS = {
 }
 
 STYLE_PRESETS = {
-    "🍽️ Fine Dining":
+    "👨🏻‍🍳 Fine Dining":
         "high-end Michelin-star restaurant plating, white ceramic plate, dramatic chiaroscuro lighting, "
         "shallow depth of field, food styling editorial photography, garnished with microgreens",
-    "🪵 Rustic Farmhouse":
+    "🏡 Rustic Farmhouse":
         "rustic farmhouse style, wooden table, natural window light, linen napkins, cast iron skillet, "
         "warm golden hour tones, artisan sourdough bread alongside, organic textures",
     "🌿 Fresh & Minimal":
@@ -386,7 +386,7 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
     gr.HTML("""
     <div class="hero">
       <div class="hero-eyebrow">✦ &nbsp; AI Culinary Photography &nbsp; ✦</div>
-      <h1>The <em>Plateur</em></h1>
+      <h1>🍽️ The <em>Plateur</em></h1>
       <p class="hero-sub">
         Powered by <strong style="color:#f0c060">FLUX.1-schnell</strong> via Hugging Face InferenceClient
         &nbsp;·&nbsp; <strong style="color:#5fcf7a">Completely FREE</strong> &nbsp;·&nbsp; Apache 2.0 licensed
@@ -516,6 +516,17 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
                 """)
 
     gr.HTML('<div style="height:8px"></div>')
+
+    gr.Markdown("## 🎨 Style Presets")
+
+    for style_name, prompt in STYLE_PRESETS.items():
+        with gr.Accordion(style_name, open=False):
+            gr.Textbox(
+                value=prompt,
+                label="Prompt",
+                lines=4,
+                interactive=False
+            )
 
     # ── Generate button — full width ──────────────────────────────────────────
     generate_btn = gr.Button("✨  Generate Dish Image", elem_classes="gen-btn")
