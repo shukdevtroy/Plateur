@@ -77,43 +77,105 @@ STYLE_PRESETS = {
 }
 
 EXAMPLES = [
+
+    # ── 1. Fine Dining ────────────────────────────────────────────────────────
     [
-        "Chicken, garlic, lemon, rosemary, olive oil, baby potatoes",
-        "Herb-roasted chicken with crispy golden skin, surrounded by caramelized baby potatoes, "
-        "drizzled with lemon-garlic butter, garnished with fresh rosemary sprigs in a cast-iron skillet.",
+        "Wagyu beef tenderloin, black truffle, parsnip purée, baby spinach, "
+        "red wine jus, microgreens, edible gold leaf, fleur de sel",
+        "Perfectly seared Wagyu tenderloin medallion resting on a silky parsnip purée, "
+        "crowned with paper-thin black truffle slices and edible gold leaf, "
+        "a glossy red wine jus pooled artfully beside it, finished with microgreens "
+        "and a pinch of fleur de sel on a pristine white bone-china plate.",
         "👨🏻‍🍳 Fine Dining",
         "1:1  Square    (1024×1024)",
     ],
+
+    # ── 2. Moody & Dark ───────────────────────────────────────────────────────
     [
-        "Salmon fillet, avocado, cucumber, sushi rice, nori, sesame seeds, soy sauce",
-        "Elegant sushi platter — fresh salmon nigiri, avocado and cucumber rolls topped with sesame seeds, "
-        "arranged on a dark slate board with pickled ginger and wasabi.",
+        "Beef short ribs, red wine, bone broth, garlic, thyme, rosemary, "
+        "creamy mashed potatoes, crispy shallots, fresh horseradish",
+        "Slow-braised beef short rib collapsed off the bone, lacquered in a deep "
+        "garnet red wine reduction, served over ivory mashed potato, "
+        "scattered with crispy golden shallots and a fresh horseradish snow, "
+        "steam rising from the plate into candlelit shadow.",
+        "🕯️ Moody & Dark",
+        "4:3  Landscape (1152×896)",
+    ],
+
+    # ── 3. Bright & Airy ──────────────────────────────────────────────────────
+    [
+        "Açaí, frozen banana, almond milk, granola, fresh strawberries, "
+        "blueberries, kiwi, mango, coconut flakes, honey, chia seeds",
+        "Vibrant deep-purple açaí smoothie bowl topped with neat rows of "
+        "sliced golden mango, fresh kiwi, juicy strawberries and blueberries, "
+        "a sprinkle of toasted granola and coconut flakes, finished with a "
+        "honey drizzle — served in a white ceramic bowl on a sunlit marble counter.",
+        "☀️ Bright & Airy",
+        "1:1  Square    (1024×1024)",
+    ],
+
+    # ── 4. Fresh & Minimal ────────────────────────────────────────────────────
+    [
+        "Sashimi-grade salmon, Japanese cucumber, avocado, pickled daikon, "
+        "yuzu juice, toasted sesame seeds, shiso leaf, soy sauce, wasabi",
+        "Three pristine salmon sashimi slices fanned over a paper-thin cucumber ribbon, "
+        "a halved avocado rose alongside, single shiso leaf accent, "
+        "yuzu drops scattered across the surface, sesame seeds dusted lightly — "
+        "composed with precise negative space on a cool light-grey concrete slab.",
         "🌿 Fresh & Minimal",
         "4:3  Landscape (1152×896)",
     ],
+
+    # ── 5. Rustic Farmhouse ───────────────────────────────────────────────────
     [
-        "Pasta, cherry tomatoes, fresh basil, mozzarella, olive oil, garlic, parmesan",
-        "Steaming pasta bowl with burst cherry tomatoes, torn fresh mozzarella, vibrant basil, "
-        "shaved parmesan, and a generous drizzle of extra-virgin olive oil.",
+        "Whole roasted chicken, root vegetables, carrots, parsnips, "
+        "turnips, fresh thyme, rosemary, garlic bulb, chicken gravy, sea salt",
+        "Golden whole roasted chicken glistening in herb-infused pan drippings, "
+        "surrounded by caramelised carrots, parsnips and turnips in a well-seasoned "
+        "cast-iron roasting dish, a split roasted garlic bulb alongside, "
+        "fresh thyme and rosemary scattered over the top, rich gravy pooling around the base.",
         "🏡 Rustic Farmhouse",
-        "1:1  Square    (1024×1024)",
-    ],
-    [
-        "Beef patty, brioche bun, cheddar, caramelized onions, lettuce, tomato, pickles, secret sauce",
-        "Towering gourmet smash burger — double beef patty, melted cheddar oozing over the edges, "
-        "golden caramelized onions, crisp lettuce, ripe tomato, pickles, glossy secret sauce, shoestring fries.",
-        "🕯️ Moody & Dark",
         "4:3  Landscape (1152×896)",
     ],
+
+    # ── 6. Overhead Flat Lay ──────────────────────────────────────────────────
     [
-        "Dark chocolate, heavy cream, butter, eggs, flour, sugar, vanilla, raspberries",
-        "Dark chocolate lava cake dusted with powdered sugar, oozing warm molten ganache, "
-        "plated with fresh raspberries and a quenelle of vanilla ice cream on matte black.",
-        "🕯️ Moody & Dark",
+        "Hummus, warm pita bread, kalamata olives, roasted red peppers, "
+        "crumbled feta, tabbouleh, stuffed grape leaves, za'atar, olive oil, lemon",
+        "Abundant Mediterranean mezze spread photographed directly overhead — "
+        "a large bowl of creamy hummus with olive oil pool at the centre, "
+        "surrounded by golden warm pita wedges, glossy olives, roasted peppers, "
+        "crumbled feta, vibrant tabbouleh and stuffed grape leaves, "
+        "the whole spread filling the frame edge to edge on white marble.",
+        "📸 Overhead Flat Lay",
+        "4:3  Landscape (1152×896)",
+    ],
+
+    # ── 7. BBQ & Smoke ────────────────────────────────────────────────────────
+    [
+        "Beef brisket, dry rub spices, smoked paprika, brown sugar, garlic, "
+        "apple cider vinegar, BBQ sauce, coleslaw, pickles, brioche bun",
+        "Thick-sliced smoked beef brisket with a deep mahogany bark crust, "
+        "bark cracking open to reveal a pink smoke ring and tender pull-apart interior, "
+        "stacked beside creamy coleslaw and tangy pickles on butcher paper, "
+        "a ramekin of glossy BBQ sauce alongside, ember glow lighting the scene from behind.",
+        "🔥 BBQ & Smoke",
+        "4:3  Landscape (1152×896)",
+    ],
+
+    # ── 8. Pastel Patisserie ──────────────────────────────────────────────────
+    [
+        "French macarons, almond flour, egg whites, sugar, raspberry jam, "
+        "rose buttercream, lavender, vanilla, edible dried rose petals, gold dust",
+        "A delicate tower of pastel French macarons — blush rose, "
+        "soft lavender and vanilla cream — stacked on a white ceramic cake stand, "
+        "edible dried rose petals scattered at the base, a dusting of gold "
+        "catching the soft diffused studio light, a single macaron cracked open "
+        "revealing the thick rose buttercream centre on a sage-green backdrop.",
+        "🍰 Pastel Patisserie",
         "1:1  Square    (1024×1024)",
     ],
 ]
-
 
 # ── Core generation ───────────────────────────────────────────────────────────
 def generate_dish_image(ingredients, description, style_label, size_label, steps, guidance):
