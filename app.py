@@ -297,14 +297,14 @@ input[type="range"] { accent-color: #c8933a !important; }
     display: flex; gap: 22px; flex-wrap: wrap; align-items: center;
 }
 .info-item { font-size: 0.82rem; color: white !important; }
-.info-item strong { color: #b8a880; font-weight: 600; }
+.info-item strong { color: #b8a880 !important; font-weight: 600; }
 .info-item.free strong { color: #5fcf7a !important; }
 
 /* ── Examples table ── */
 .examples-label {
     font-size: 0.76rem; font-weight: 700;
     letter-spacing: 0.15em; text-transform: uppercase;
-    color: #d4a650; margin: 0 0 8px 2px;
+    color: #d4a650 !important; margin: 0 0 8px 2px;
 }
 .gr-examples, [id*="examples"], .svelte-examples,
 div[class*="examples"] {
@@ -487,7 +487,7 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
                   <div class="text">
                     Think of this as <strong>how many refinement passes</strong> the AI takes to draw your image.
                     More steps = more detail and quality, but takes longer to generate.<br><br>
-                    FLUX.1-schnell is a <strong>speed-optimised "distilled" model</strong>, so it produces
+                    <em>FLUX.1-schnell</em> is a <strong>speed-optimised "distilled" model</strong>, so it produces
                     excellent results in just <strong>1–4 steps</strong> — far fewer than standard models
                     that need 20–50 steps. Going above 4 rarely improves quality here.<br><br>
                     <strong>Recommended:</strong> 4 steps for best quality &nbsp;·&nbsp; 1–2 steps for fastest preview.
