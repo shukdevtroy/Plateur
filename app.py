@@ -360,7 +360,7 @@ with gr.Blocks(title="🍽️ Dish Image Generator — Riverflow V2 Fast") as de
     gr.HTML("""
     <div style="
         margin-top:4px;
-        background:#161411;
+        background:#554228;
         border:1px solid #2e2820;
         border-radius:12px;
         padding:14px 20px;
