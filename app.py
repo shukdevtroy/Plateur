@@ -176,7 +176,7 @@ body, .gradio-container {
     line-height: 1.1 !important; margin-bottom: 12px !important;
 }
 .hero h1 em { font-style: italic; color: #d4974a !important; }
-.hero-sub { font-size: 0.95rem; color: #9a8e7e; font-weight: 300; }
+.hero-sub { font-size: 0.95rem; color: #9a8e7e !important; font-weight: 300; }
 .hero-badges {
     display: flex; justify-content: center;
     gap: 10px; flex-wrap: wrap; margin-top: 20px;
