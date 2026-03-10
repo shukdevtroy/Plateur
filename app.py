@@ -391,4 +391,4 @@ with gr.Blocks(title="🍽️ Dish Image Generator — Gemini Free", css=css) as
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    demo.launch(share=False)
+    demo.launch(share=True)
