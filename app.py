@@ -167,7 +167,7 @@ body, .gradio-container {
 .hero-eyebrow {
     font-size: 0.72rem; font-weight: 600;
     letter-spacing: 0.22em; text-transform: uppercase;
-    color: #c8933a; margin-bottom: 14px;
+    color: #c8933a !important; margin-bottom: 14px;
 }
 .hero h1 {
     font-family: 'Cormorant Garamond', serif !important;
@@ -175,7 +175,7 @@ body, .gradio-container {
     font-weight: 600 !important; color: #f2e8d8 !important;
     line-height: 1.1 !important; margin-bottom: 12px !important;
 }
-.hero h1 em { font-style: italic; color: #d4974a; }
+.hero h1 em { font-style: italic; color: #d4974a !important; }
 .hero-sub { font-size: 0.95rem; color: #9a8e7e; font-weight: 300; }
 .hero-badges {
     display: flex; justify-content: center;
@@ -186,7 +186,7 @@ body, .gradio-container {
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.09);
     border-radius: 999px; padding: 5px 14px;
-    font-size: 0.74rem; font-weight: 500; color: #9e8e7a;
+    font-size: 0.74rem; font-weight: 500; color: #9e8e7a !important;
 }
 .badge.green { border-color: rgba(95,207,122,0.3); color: #5fcf7a; background: rgba(95,207,122,0.07); }
 
@@ -296,9 +296,9 @@ input[type="range"] { accent-color: #c8933a !important; }
     border-radius: 14px; padding: 16px 22px;
     display: flex; gap: 22px; flex-wrap: wrap; align-items: center;
 }
-.info-item { font-size: 0.82rem; color: white; }
+.info-item { font-size: 0.82rem; color: white !important; }
 .info-item strong { color: #b8a880; font-weight: 600; }
-.info-item.free strong { color: #5fcf7a; }
+.info-item.free strong { color: #5fcf7a !important; }
 
 /* ── Examples table ── */
 .examples-label {
