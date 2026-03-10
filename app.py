@@ -1,10 +1,14 @@
 import gradio as gr
 import tempfile
 import time
+import os
 from huggingface_hub import InferenceClient
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 FLUX_MODEL = "black-forest-labs/FLUX.1-schnell"
+
+# ── Load token from HF Space secret ──────────────────────────────────────────
+HF_TOKEN = os.environ.get("HF_TOKEN", "")
 
 SIZE_OPTIONS = {
     "1:1  Square    (1024×1024)": (1024, 1024),
@@ -72,9 +76,9 @@ EXAMPLES = [
 
 
 # ── Core generation ───────────────────────────────────────────────────────────
-def generate_dish_image(api_key, ingredients, description, style_label, size_label, steps, guidance):
-    if not api_key.strip():
-        return None, "❌  Please enter your Hugging Face API token."
+def generate_dish_image(ingredients, description, style_label, size_label, steps, guidance):
+    if not HF_TOKEN:
+        return None, "❌  HF_TOKEN secret is not set. Add it in Space Settings → Variables and secrets."
     if not ingredients.strip():
         return None, "❌  Please list at least one ingredient."
     if not description.strip():
@@ -95,7 +99,7 @@ def generate_dish_image(api_key, ingredients, description, style_label, size_lab
 
         client = InferenceClient(
             provider="hf-inference",
-            api_key=api_key.strip(),
+            api_key=HF_TOKEN,
         )
 
         image = client.text_to_image(
@@ -121,7 +125,7 @@ def generate_dish_image(api_key, ingredients, description, style_label, size_lab
     except Exception as exc:
         err = str(exc)
         if "401" in err or "unauthorized" in err.lower():
-            return None, "❌  Invalid token. Check your Hugging Face API token."
+            return None, "❌  Invalid token. Check your HF_TOKEN secret."
         if "403" in err or "forbidden" in err.lower():
             return None, (
                 "❌  403 Forbidden — enable 'Make calls to Inference Providers' "
@@ -403,18 +407,6 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
 
     gr.HTML('<div style="height:8px"></div>')
 
-    # ── API Key — full width ──────────────────────────────────────────────────
-    with gr.Group(elem_classes="card"):
-        gr.HTML('<div class="card-title">🔑 &nbsp; Authentication</div>')
-        api_key_input = gr.Textbox(
-            label="Hugging Face API Token",
-            placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-            type="password",
-            info="Get a free token at huggingface.co/settings/tokens → New token → enable 'Make calls to Inference Providers'",
-        )
-
-    gr.HTML('<div style="height:8px"></div>')
-
     # ── Two-column: Recipe Details  |  Generated Image ───────────────────────
     with gr.Row(equal_height=False):
 
@@ -473,7 +465,6 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
     with gr.Group(elem_classes="card"):
         gr.HTML('<div class="card-title">⚙️ &nbsp; Generation Settings</div>')
 
-        # Two sliders side by side using Gradio Row
         with gr.Row(equal_height=True):
 
             with gr.Column(scale=1):
@@ -539,7 +530,6 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
       <div class="info-item">🔗 <strong>Client</strong> — huggingface_hub InferenceClient</div>
       <div class="info-item">📐 <strong>Sizes</strong> — 768–1344 px · 5 aspect ratios</div>
       <div class="info-item">🔓 <strong>License</strong> — Apache 2.0</div>
-      <div class="info-item" style="color:#7a5a30">⚠️ Token needs <strong style="color:#c8933a">"Make calls to Inference Providers"</strong> permission</div>
     </div>
     """)
 
@@ -558,11 +548,11 @@ with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
     generate_btn.click(
         fn=generate_dish_image,
         inputs=[
-            api_key_input, ingredients_input, description_input,
+            ingredients_input, description_input,
             style_dropdown, size_dropdown, steps_slider, guidance_slider,
         ],
         outputs=[image_output, status_output],
     )
 
 if __name__ == "__main__":
-    demo.launch(share=True)
+    demo.launch()
