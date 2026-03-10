@@ -173,6 +173,7 @@ body, .gradio-container {
 
 /* ── Panel boxes ── */
 .panel {
+    color: white !important;
     background: #161411 !important;
     border: 1px solid #2e2820 !important;
     border-radius: 14px !important;
