@@ -150,7 +150,7 @@ body, .gradio-container {
     padding: 52px 32px 40px;
     margin-bottom: 4px;
     border-radius: 20px;
-    background: linear-gradient(160deg, #111009 0%, #1a160e 40%, #130f08 100%);
+    background: linear-gradient(160deg, #625b28 0%, #1a160e 40%, #423215 100%) !important;
     border: 1px solid rgba(200, 150, 60, 0.18);
     box-shadow: 0 24px 64px rgba(0,0,0,0.6);
     position: relative;
