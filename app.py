@@ -37,7 +37,7 @@ EXAMPLES = [
         "Chicken, garlic, lemon, rosemary, olive oil, baby potatoes",
         "Herb-roasted chicken with crispy golden skin, surrounded by caramelized baby potatoes, "
         "drizzled with lemon-garlic butter, garnished with fresh rosemary sprigs in a cast-iron skillet.",
-        "🍽️ Fine Dining",
+        "👨🏻‍🍳 Fine Dining",
         "1:1  Square    (1024×1024)",
     ],
     [
@@ -51,7 +51,7 @@ EXAMPLES = [
         "Pasta, cherry tomatoes, fresh basil, mozzarella, olive oil, garlic, parmesan",
         "Steaming pasta bowl with burst cherry tomatoes, torn fresh mozzarella, vibrant basil, "
         "shaved parmesan, and a generous drizzle of extra-virgin olive oil.",
-        "🪵 Rustic Farmhouse",
+        "🏡 Rustic Farmhouse",
         "1:1  Square    (1024×1024)",
     ],
     [
