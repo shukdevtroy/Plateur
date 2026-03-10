@@ -19,21 +19,61 @@ SIZE_OPTIONS = {
 }
 
 STYLE_PRESETS = {
+
     "👨🏻‍🍳 Fine Dining":
-        "high-end Michelin-star restaurant plating, white ceramic plate, dramatic chiaroscuro lighting, "
-        "shallow depth of field, food styling editorial photography, garnished with microgreens",
-    "🏡 Rustic Farmhouse":
-        "rustic farmhouse style, wooden table, natural window light, linen napkins, cast iron skillet, "
-        "warm golden hour tones, artisan sourdough bread alongside, organic textures",
-    "🌿 Fresh & Minimal":
-        "minimalist Japanese zen plating, matte black slate, natural diffused light, negative space composition, "
-        "clean lines, fresh herbs, dewy vegetables, ultra-sharp macro detail",
+        "Michelin-star restaurant editorial plating, pristine white bone-china plate, "
+        "dramatic chiaroscuro side-lighting, 85mm portrait lens shallow depth of field, "
+        "microgreens and edible flowers garnish, polished dark marble surface, "
+        "deep shadow fill, luxury fine-dining atmosphere, hyper-sharp food detail",
+
     "🕯️ Moody & Dark":
-        "dark moody atmospheric photography, candlelight warmth, deep shadows, rich jewel tones, "
-        "smoke wisps, dramatic contrast, editorial dark food photography aesthetic",
+        "dark moody atmospheric food photography, aged oak table, single warm candlelight source, "
+        "deep chestnut and obsidian tones, heavy shadow drama, rich jewel-toned background, "
+        "wisps of steam rising, cinematic Rembrandt lighting, editorial gourmet aesthetic, "
+        "50mm f/1.4 lens, vignette edges, brooding and indulgent mood",
+
     "☀️ Bright & Airy":
-        "bright airy lifestyle photography, white marble surface, soft bokeh background, "
-        "pastel accents, morning light streaming in, fresh and vibrant colors, Instagram aesthetic",
+        "bright airy lifestyle food photography, white Carrara marble countertop, "
+        "soft diffused morning window light from the left, pale pastel linen napkin, "
+        "fresh botanicals and citrus accents, overexposed highlights, "
+        "clean white negative space, 35mm lens, cheerful and fresh Instagram aesthetic, "
+        "light and breezy Scandinavian mood",
+
+    "🌿 Fresh & Minimal":
+        "minimalist zen food photography, light grey concrete slab surface, "
+        "soft natural north-facing diffused light, generous intentional negative space, "
+        "single hero ingredient as focal point, dewy fresh herbs accent, "
+        "ultra-sharp macro detail on textures, muted earthy neutral palette, "
+        "Japanese wabi-sabi aesthetic, 100mm macro lens, contemplative and clean",
+
+    "🏡 Rustic Farmhouse":
+        "rustic farmhouse food photography, reclaimed weathered wood table, "
+        "warm golden-hour side light through linen curtains, linen and burlap napkins, "
+        "cast iron skillet, terracotta ceramics, wildflower sprig accent, "
+        "organic imperfect textures, amber and sienna warm tones, "
+        "nostalgic cozy harvest atmosphere, 50mm lens natural light",
+
+    "📸 Overhead Flat Lay":
+        "overhead 90-degree flat lay food photography, pure white marble surface, "
+        "soft even studio lighting, zero shadows, symmetrical hero composition, "
+        "food styled with complementary props: linen napkin, vintage cutlery, small ceramic bowl, "
+        "negative space for text, sharp corner-to-corner focus, "
+        "clean editorial top-down perspective, shot on Hasselblad, commercial menu photography",
+
+    "🔥 BBQ & Smoke":
+        "smoky outdoor BBQ grill food photography, charred cast iron grates, "
+        "dramatic ember glow from below, wisps of smoke curling upward, "
+        "charred grill marks hero detail, rustic weathered picnic wood table, "
+        "warm fiery amber and sienna tones, condensation on nearby cold glass, "
+        "summer cookout atmosphere, golden-hour back light, 50mm lens wide aperture",
+
+    "🍰 Pastel Patisserie":
+        "French patisserie editorial food photography, soft sage or blush pink background, "
+        "matte white ceramic plate, diffused overcast studio lighting, "
+        "powdered sugar dusting detail, glossy mirror glaze reflection, "
+        "delicate edible flowers and gold leaf accents, "
+        "pastel macarons or petit fours as props, 85mm macro lens, "
+        "dreamy soft-focus bokeh, elegant Parisian confectionery mood",
 }
 
 EXAMPLES = [
