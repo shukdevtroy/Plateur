@@ -1,394 +1,559 @@
 import gradio as gr
-import base64
-import re
 import tempfile
-from openai import OpenAI
+import time
+from huggingface_hub import InferenceClient
 
-# ── Example presets ──────────────────────────────────────────────────────────
+# ── Constants ─────────────────────────────────────────────────────────────────
+FLUX_MODEL = "black-forest-labs/FLUX.1-schnell"
+
+SIZE_OPTIONS = {
+    "1:1  Square    (1024×1024)": (1024, 1024),
+    "4:3  Landscape (1152×896)":  (1152, 896),
+    "3:4  Portrait  (896×1152)":  (896,  1152),
+    "16:9 Wide      (1344×768)":  (1344, 768),
+    "9:16 Tall      (768×1344)":  (768,  1344),
+}
+
+STYLE_PRESETS = {
+    "🍽️ Fine Dining":
+        "high-end Michelin-star restaurant plating, white ceramic plate, dramatic chiaroscuro lighting, "
+        "shallow depth of field, food styling editorial photography, garnished with microgreens",
+    "🪵 Rustic Farmhouse":
+        "rustic farmhouse style, wooden table, natural window light, linen napkins, cast iron skillet, "
+        "warm golden hour tones, artisan sourdough bread alongside, organic textures",
+    "🌿 Fresh & Minimal":
+        "minimalist Japanese zen plating, matte black slate, natural diffused light, negative space composition, "
+        "clean lines, fresh herbs, dewy vegetables, ultra-sharp macro detail",
+    "🕯️ Moody & Dark":
+        "dark moody atmospheric photography, candlelight warmth, deep shadows, rich jewel tones, "
+        "smoke wisps, dramatic contrast, editorial dark food photography aesthetic",
+    "☀️ Bright & Airy":
+        "bright airy lifestyle photography, white marble surface, soft bokeh background, "
+        "pastel accents, morning light streaming in, fresh and vibrant colors, Instagram aesthetic",
+}
+
 EXAMPLES = [
     [
-        "Chicken, garlic, lemon, rosemary, olive oil, potatoes",
-        "Herb-roasted chicken with golden crispy skin, surrounded by caramelized baby potatoes, "
-        "drizzled with lemon-garlic butter, garnished with fresh rosemary sprigs. "
-        "Served in a rustic cast-iron skillet.",
-        "1:1 (Square)",
+        "Chicken, garlic, lemon, rosemary, olive oil, baby potatoes",
+        "Herb-roasted chicken with crispy golden skin, surrounded by caramelized baby potatoes, "
+        "drizzled with lemon-garlic butter, garnished with fresh rosemary sprigs in a cast-iron skillet.",
+        "🍽️ Fine Dining",
+        "1:1  Square    (1024×1024)",
     ],
     [
         "Salmon fillet, avocado, cucumber, sushi rice, nori, sesame seeds, soy sauce",
-        "Elegant sushi platter with fresh salmon nigiri, avocado and cucumber rolls topped with "
-        "sesame seeds, arranged on a dark slate board with pickled ginger, wasabi, "
-        "and a small bowl of soy sauce.",
-        "4:3 (Landscape)",
+        "Elegant sushi platter — fresh salmon nigiri, avocado and cucumber rolls topped with sesame seeds, "
+        "arranged on a dark slate board with pickled ginger and wasabi.",
+        "🌿 Fresh & Minimal",
+        "4:3  Landscape (1152×896)",
     ],
     [
         "Pasta, cherry tomatoes, fresh basil, mozzarella, olive oil, garlic, parmesan",
-        "A steaming bowl of pasta topped with burst cherry tomatoes, torn fresh mozzarella, "
-        "vibrant basil leaves, and shaved parmesan. Finished with a generous drizzle of "
-        "extra-virgin olive oil. Rustic Italian style, warm natural lighting.",
-        "1:1 (Square)",
+        "Steaming pasta bowl with burst cherry tomatoes, torn fresh mozzarella, vibrant basil, "
+        "shaved parmesan, and a generous drizzle of extra-virgin olive oil.",
+        "🪵 Rustic Farmhouse",
+        "1:1  Square    (1024×1024)",
     ],
     [
-        "Beef patty, brioche bun, cheddar cheese, caramelized onions, lettuce, tomato, pickles, secret sauce",
-        "A towering gourmet smash burger with a juicy double beef patty, melted cheddar oozing "
-        "over the edges, golden caramelized onions, crisp iceberg lettuce, ripe tomato, "
-        "crunchy pickles, and glossy secret sauce. Served with a side of crispy shoestring fries.",
-        "4:3 (Landscape)",
+        "Beef patty, brioche bun, cheddar, caramelized onions, lettuce, tomato, pickles, secret sauce",
+        "Towering gourmet smash burger — double beef patty, melted cheddar oozing over the edges, "
+        "golden caramelized onions, crisp lettuce, ripe tomato, pickles, glossy secret sauce, shoestring fries.",
+        "🕯️ Moody & Dark",
+        "4:3  Landscape (1152×896)",
     ],
     [
-        "Chocolate, heavy cream, butter, eggs, flour, sugar, vanilla, raspberries",
-        "A decadent dark chocolate lava cake dusted with powdered sugar, oozing with warm "
-        "molten ganache, plated elegantly with fresh raspberries and a quenelle of vanilla "
-        "ice cream. Dramatic moody lighting on a matte black plate.",
-        "1:1 (Square)",
+        "Dark chocolate, heavy cream, butter, eggs, flour, sugar, vanilla, raspberries",
+        "Dark chocolate lava cake dusted with powdered sugar, oozing warm molten ganache, "
+        "plated with fresh raspberries and a quenelle of vanilla ice cream on matte black.",
+        "🕯️ Moody & Dark",
+        "1:1  Square    (1024×1024)",
     ],
 ]
 
-# ── Aspect ratio map (Gemini supports these instead of pixel sizes) ───────────
-ASPECT_MAP = {
-    "1:1 (Square)":    "1:1",
-    "4:3 (Landscape)": "4:3",
-    "3:4 (Portrait)":  "3:4",
-    "16:9 (Wide)":     "16:9",
-    "9:16 (Tall)":     "9:16",
-}
 
-# ── Free model on OpenRouter ──────────────────────────────────────────────────
-FREE_MODEL = "google/gemini-2.0-flash-exp:free"
-
-
-# ── Core generation function ──────────────────────────────────────────────────
-def generate_dish_image(api_key: str, ingredients: str, description: str, aspect_label: str):
-    # ── Validation ──────────────────────────────────────────────────────────
+# ── Core generation ───────────────────────────────────────────────────────────
+def generate_dish_image(api_key, ingredients, description, style_label, size_label, steps, guidance):
     if not api_key.strip():
-        return None, "❌ Please enter your OpenRouter API key."
+        return None, "❌  Please enter your Hugging Face API token."
     if not ingredients.strip():
-        return None, "❌ Please list at least one ingredient."
+        return None, "❌  Please list at least one ingredient."
     if not description.strip():
-        return None, "❌ Please add a dish description."
+        return None, "❌  Please describe the dish."
 
-    aspect_ratio = ASPECT_MAP.get(aspect_label, "1:1")
+    width, height = SIZE_OPTIONS.get(size_label, (1024, 1024))
+    style_suffix  = STYLE_PRESETS.get(style_label, "")
 
-    # ── Build the prompt ────────────────────────────────────────────────────
     prompt = (
-        f"Generate a stunning, professional food photography image of a dish.\n\n"
-        f"INGREDIENTS USED:\n{ingredients.strip()}\n\n"
-        f"DISH DESCRIPTION:\n{description.strip()}\n\n"
-        "Style: High-end restaurant plating, dramatic natural lighting, shallow depth of field, "
-        "mouth-watering food photography. Make it look absolutely delicious and visually stunning."
+        f"Professional food photography of: {description.strip()}. "
+        f"Ingredients: {ingredients.strip()}. "
+        f"{style_suffix}. "
+        f"Mouth-watering, ultra-detailed, award-winning culinary photography, 8K resolution."
     )
 
     try:
-        client = OpenAI(
-            base_url="https://openrouter.ai/api/v1",
+        t0 = time.time()
+
+        client = InferenceClient(
+            provider="hf-inference",
             api_key=api_key.strip(),
         )
 
-        response = client.chat.completions.create(
-            model=FREE_MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            extra_body={
-                "modalities": ["image", "text"],   # Gemini requires BOTH
-                "image_generation_config": {
-                    "aspect_ratio": aspect_ratio,  # Gemini uses aspect_ratio, not size
-                },
-            },
+        image = client.text_to_image(
+            prompt,
+            model=FLUX_MODEL,
+            width=width,
+            height=height,
+            num_inference_steps=int(steps),
+            guidance_scale=float(guidance),
         )
 
-        msg = response.choices[0].message
+        elapsed = time.time() - t0
 
-        # ── Extract image from content blocks (Gemini style) ─────────────────
-        raw_url = None
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
+        image.save(tmp.name)
+        tmp.close()
 
-        # Try msg.images first (some OpenRouter versions still populate this)
-        if hasattr(msg, "images") and msg.images:
-            raw_url = msg.images[0]["image_url"]["url"]
-
-        # Fallback: iterate content list for image_url blocks
-        elif hasattr(msg, "content") and isinstance(msg.content, list):
-            for block in msg.content:
-                # Block may be a dict or an object depending on SDK version
-                if isinstance(block, dict):
-                    if block.get("type") == "image_url":
-                        raw_url = block["image_url"]["url"]
-                        break
-                elif hasattr(block, "type") and block.type == "image_url":
-                    raw_url = block.image_url.url
-                    break
-
-        if not raw_url:
-            return None, (
-                "⚠️ No image was returned by the model. "
-                "Try rephrasing your description or check your rate limits."
-            )
-
-        # ── Decode base64 data-URL or return plain URL ───────────────────────
-        if raw_url.startswith("data:"):
-            header, b64data = raw_url.split(",", 1)
-            img_bytes = base64.b64decode(b64data)
-
-            mime = re.search(r"data:([^;]+);", header)
-            ext = "png"
-            if mime:
-                ext = mime.group(1).split("/")[-1]
-
-            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=f".{ext}")
-            tmp.write(img_bytes)
-            tmp.flush()
-            tmp.close()
-            return tmp.name, "✅ Image generated successfully!  •  Model: gemini-2.0-flash-exp (FREE)"
-        else:
-            return raw_url, "✅ Image generated successfully!  •  Model: gemini-2.0-flash-exp (FREE)"
+        return tmp.name, (
+            f"✅  Generated in {elapsed:.1f}s  ·  FLUX.1-schnell  ·  "
+            f"{width}×{height}  ·  {int(steps)} steps  ·  FREE 🎉"
+        )
 
     except Exception as exc:
         err = str(exc)
-        if "401" in err or "authentication" in err.lower():
-            return None, "❌ Invalid API key. Please check your OpenRouter API key."
+        if "401" in err or "unauthorized" in err.lower():
+            return None, "❌  Invalid token. Check your Hugging Face API token."
+        if "403" in err or "forbidden" in err.lower():
+            return None, (
+                "❌  403 Forbidden — enable 'Make calls to Inference Providers' "
+                "permission on your token at huggingface.co/settings/tokens"
+            )
         if "429" in err:
-            return None, "❌ Rate limit hit. Free tier has limits — please wait and try again."
-        if "402" in err:
-            return None, "❌ Insufficient credits on your OpenRouter account."
-        return None, f"❌ Error: {err}"
+            return None, "❌  Rate limit hit. Wait a moment then try again."
+        return None, f"❌  Error: {err[:300]}"
 
 
 # ── CSS ───────────────────────────────────────────────────────────────────────
 css = """
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; }
 
 body, .gradio-container {
-    font-family: 'DM Sans', sans-serif !important;
-    background: #0e0d0b !important;
-    color: #f0ebe3 !important;
+    font-family: 'Outfit', sans-serif !important;
+    background: #080706 !important;
+    color: #e8e0d5 !important;
 }
-.header-card {
-    background: linear-gradient(135deg, #1a1710 0%, #231f18 50%, #1a1710 100%);
-    border: 1px solid #3d3428;
-    border-radius: 16px;
-    padding: 36px 40px 28px;
-    margin-bottom: 8px;
+
+/* ── Hero ── */
+.hero {
     text-align: center;
+    padding: 52px 32px 40px;
+    margin-bottom: 4px;
+    border-radius: 20px;
+    background: linear-gradient(160deg, #111009 0%, #1a160e 40%, #130f08 100%);
+    border: 1px solid rgba(200, 150, 60, 0.18);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
     position: relative;
     overflow: hidden;
 }
-.header-card::before {
+.hero::before {
     content: '';
     position: absolute;
-    top: -60px; left: 50%; transform: translateX(-50%);
-    width: 320px; height: 120px;
-    background: radial-gradient(ellipse, rgba(212,166,80,0.18) 0%, transparent 70%);
+    top: -80px; left: 50%; transform: translateX(-50%);
+    width: 500px; height: 200px;
+    background: radial-gradient(ellipse, rgba(220,160,60,0.14) 0%, transparent 65%);
     pointer-events: none;
 }
-.header-card h1 {
-    font-family: 'Playfair Display', serif !important;
-    font-size: 2.6rem !important;
-    font-weight: 700 !important;
-    color: #d4a650 !important;
-    margin: 0 0 8px !important;
-    letter-spacing: -0.5px;
+.hero-eyebrow {
+    font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: #c8933a; margin-bottom: 14px;
 }
-.header-card p { color: #9e9282 !important; font-size: 1rem !important; font-weight: 300 !important; margin: 0 !important; }
-.panel {
-    color: white !important;
-    background: #161411 !important;
-    border: 1px solid #2e2820 !important;
-    border-radius: 14px !important;
-    padding: 24px !important;
+.hero h1 {
+    font-family: 'Cormorant Garamond', serif !important;
+    font-size: clamp(2.4rem, 5vw, 3.8rem) !important;
+    font-weight: 600 !important; color: #f2e8d8 !important;
+    line-height: 1.1 !important; margin-bottom: 12px !important;
 }
-label span, .gr-form label {
-    font-family: 'DM Sans', sans-serif !important;
-    font-size: 0.78rem !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-    color: #7a6e61 !important;
+.hero h1 em { font-style: italic; color: #d4974a; }
+.hero-sub { font-size: 0.95rem; color: #9a8e7e; font-weight: 300; }
+.hero-badges {
+    display: flex; justify-content: center;
+    gap: 10px; flex-wrap: wrap; margin-top: 20px;
 }
-textarea, input[type="text"], input[type="password"] {
-    background: #1e1b16 !important;
-    border: 1px solid #3a3228 !important;
-    border-radius: 10px !important;
-    color: #f0ebe3 !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-size: 0.95rem !important;
-    transition: border-color 0.2s !important;
+.badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 999px; padding: 5px 14px;
+    font-size: 0.74rem; font-weight: 500; color: #9e8e7a;
+}
+.badge.green { border-color: rgba(95,207,122,0.3); color: #5fcf7a; background: rgba(95,207,122,0.07); }
+
+/* ── Cards ── */
+.card {
+    background: #0f0d0a;
+    border: 1px solid rgba(200,150,60,0.13);
+    border-radius: 18px; padding: 24px 22px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+.card-title {
+    margin-top: 10px !important; 
+    margin-left: 5px !important;
+    font-family: 'Cormorant Garamond', serif !important;
+    font-size: 1.2rem !important; font-weight: 700 !important;
+    color: rgb(29 168 62) !important; 
+    border-bottom: 1px solid rgba(200,150,60,0.18) !important;
+    padding-bottom: 12px !important;
+    display: flex !important; align-items: center !important; gap: 8px !important;
+}
+
+/* ── Field labels ── */
+label span, .gr-form label span {
+    font-family: 'Outfit', sans-serif !important;
+    font-size: 0.8rem !important; font-weight: 600 !important;
+    letter-spacing: 0.1em !important; text-transform: uppercase !important;
+    color: #8c6922 !important;
+}
+
+/* ── Inputs ── */
+textarea, input[type="text"], input[type="password"], input[type="number"] {
+    background: #D4974A !important;
+    border: 1px solid rgba(200,150,60,0.15) !important;
+    border-radius: 12px !important; color: #ede5d8 !important;
+    font-family: 'Outfit', sans-serif !important;
+    font-size: 0.94rem !important; font-weight: 400 !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
 }
 textarea:focus, input:focus {
-    border-color: #d4a650 !important;
-    box-shadow: 0 0 0 3px rgba(212,166,80,0.08) !important;
+    border-color: rgba(200,150,60,0.45) !important;
+    box-shadow: 0 0 0 3px rgba(200,150,60,0.08) !important;
 }
-.generate-btn {
-    background: linear-gradient(135deg, #c9962e 0%, #e8bb5a 50%, #c9962e 100%) !important;
-    background-size: 200% !important;
-    border: none !important;
-    border-radius: 12px !important;
-    color: #0e0d0b !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-size: 1rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.04em !important;
-    padding: 14px 0 !important;
-    width: 100% !important;
-    cursor: pointer !important;
-    transition: background-position 0.4s, transform 0.15s, box-shadow 0.2s !important;
-    box-shadow: 0 4px 20px rgba(212,166,80,0.25) !important;
+textarea::placeholder, input::placeholder {
+    color: #4a4038 !important; font-style: italic !important;
 }
-.generate-btn:hover {
-    background-position: right center !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 6px 28px rgba(212,166,80,0.35) !important;
+input[type="range"] { accent-color: #c8933a !important; }
+
+/* ── Setting explainer boxes ── */
+.setting-explainer {
+    background: rgba(200,150,60,0.06);
+    border: 1px solid rgba(200,150,60,0.14);
+    border-radius: 10px; padding: 12px 14px;
+    margin-top: 10px; margin-bottom: 4px;
 }
-.generate-btn:active { transform: translateY(0) !important; }
-.image-output img {
-    border-radius: 12px !important;
-    border: 1px solid #3a3228 !important;
-    width: 100% !important;
-    object-fit: cover !important;
+.setting-explainer .label {
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: #996f29; margin-bottom: 4px;
 }
-.status-box textarea {
-    font-size: 0.9rem !important;
-    color: #d4a650 !important;
-    background: #1a1710 !important;
-    border-color: #2e2820 !important;
+.setting-explainer .text {
+    font-size: 0.84rem; color: #b0a090;
+    line-height: 1.55; font-weight: 300;
+    color: black !important;
 }
-.gr-samples-table {
-    background: #161411 !important;
-    border: 1px solid #2e2820 !important;
-    border-radius: 12px !important;
+.setting-explainer .text strong { color: #8c6922; font-weight: 600; }
+
+/* ── Two-slider row inside full-width settings card ── */
+.sliders-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+}
+.slider-block { display: flex; flex-direction: column; }
+
+/* ── Generate button ── */
+.gen-btn {
+    background: linear-gradient(135deg, #b8832a 0%, #e8bb5a 45%, #c8902e 100%) !important;
+    border: none !important; border-radius: 14px !important;
+    color: #0a0805 !important; font-family: 'Outfit', sans-serif !important;
+    font-size: 1rem !important; font-weight: 700 !important;
+    letter-spacing: 0.07em !important; text-transform: uppercase !important;
+    padding: 17px 0 !important; width: 100% !important; cursor: pointer !important;
+    transition: transform 0.15s, box-shadow 0.25s !important;
+    box-shadow: 0 4px 24px rgba(200,150,60,0.3) !important; margin-top: 6px !important;
+}
+.gen-btn:hover { transform: translateY(-2px) !important; box-shadow: 0 8px 36px rgba(200,150,60,0.42) !important; }
+.gen-btn:active { transform: translateY(0) !important; }
+
+/* ── Image output ── */
+.img-out img {
+    border-radius: 14px !important;
+    border: 1px solid rgba(200,150,60,0.18) !important;
+    width: 100% !important; object-fit: cover !important;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.6) !important;
+}
+.status-out textarea {
+    font-size: 0.88rem !important; color: #d4a650 !important;
+    background: #0a0806 !important;
+    border-color: rgba(200,150,60,0.12) !important; font-weight: 500 !important;
+}
+
+/* ── Info bar ── */
+.info-bar {
+    background: #0c0a08; border: 1px solid rgba(200,150,60,0.12);
+    border-radius: 14px; padding: 16px 22px;
+    display: flex; gap: 22px; flex-wrap: wrap; align-items: center;
+}
+.info-item { font-size: 0.82rem; color: white; }
+.info-item strong { color: #b8a880; font-weight: 600; }
+.info-item.free strong { color: #5fcf7a; }
+
+/* ── Examples table ── */
+.examples-label {
+    font-size: 0.76rem; font-weight: 700;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    color: #d4a650; margin: 0 0 8px 2px;
+}
+.gr-examples, [id*="examples"], .svelte-examples,
+div[class*="examples"] {
+    background: #131008 !important;
+    border: 1px solid rgba(200,150,60,0.2) !important;
+    border-radius: 14px !important;
     overflow: hidden !important;
+    padding: 0 !important;
 }
-.gr-samples-table thead tr {
-    background: #1e1b16 !important;
-    color: #7a6e61 !important;
-    font-size: 0.75rem !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
+details > summary,
+.gr-examples summary,
+div[class*="examples"] summary {
+    color: #c8933a !important;
+    font-family: 'Outfit', sans-serif !important;
+    font-size: 0.82rem !important; font-weight: 600 !important;
+    letter-spacing: 0.06em !important; padding: 10px 16px !important;
+    background: rgba(200,150,60,0.06) !important;
+    border-bottom: 1px solid rgba(200,150,60,0.12) !important;
+    cursor: pointer !important; list-style: none !important;
 }
-.gr-samples-table tbody tr:hover { background: #1e1b16 !important; cursor: pointer !important; }
-.gr-samples-table td { color: #c4bdb4 !important; font-size: 0.88rem !important; }
-.gr-dropdown select { background: #1e1b16 !important; border-color: #3a3228 !important; color: #f0ebe3 !important; }
-hr { border-color: #2e2820 !important; margin: 20px 0 !important; }
-.gr-accordion { background: #161411 !important; border-color: #2e2820 !important; border-radius: 12px !important; }
+table, .gr-samples-table, div[class*="examples"] table {
+    background: #131008 !important;
+    border-collapse: collapse !important; width: 100% !important;
+}
+thead, thead tr,
+.gr-samples-table thead, .gr-samples-table thead tr {
+    background: #1e1a10 !important;
+}
+thead th, .gr-samples-table thead th, div[class*="examples"] thead th {
+    color: #d4a650 !important;
+    font-family: 'Outfit', sans-serif !important;
+    font-size: 0.78rem !important; font-weight: 700 !important;
+    text-transform: uppercase !important; letter-spacing: 0.1em !important;
+    padding: 12px 16px !important;
+    border-bottom: 1px solid rgba(200,150,60,0.2) !important;
+    background: #1e1a10 !important;
+}
+tbody tr, .gr-samples-table tbody tr, div[class*="examples"] tbody tr {
+    background: #131008 !important;
+    border-bottom: 1px solid rgba(200,150,60,0.1) !important;
+    transition: background 0.15s !important; cursor: pointer !important;
+}
+tbody tr:nth-child(even), .gr-samples-table tbody tr:nth-child(even) {
+    background: #171209 !important;
+}
+tbody tr:hover, .gr-samples-table tbody tr:hover,
+div[class*="examples"] tbody tr:hover {
+    background: #252010 !important;
+}
+tbody td, .gr-samples-table td,
+div[class*="examples"] tbody td, div[class*="examples"] td {
+    color: #e0d4c0 !important;
+    font-family: 'Outfit', sans-serif !important;
+    font-size: 0.86rem !important; font-weight: 400 !important;
+    padding: 12px 16px !important; line-height: 1.4 !important;
+    vertical-align: middle !important;
+}
+tbody td p, tbody td span, tbody td * { color: #e0d4c0 !important; font-size: 0.86rem !important; }
+tbody td button, div[class*="examples"] td button {
+    color: #e0d4c0 !important; background: transparent !important;
+    border: none !important; font-family: 'Outfit', sans-serif !important;
+    font-size: 0.86rem !important; text-align: left !important;
+    padding: 0 !important; cursor: pointer !important; width: 100% !important;
+}
+tbody td button:hover { color: #f0c860 !important; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: #0a0806; }
+::-webkit-scrollbar-thumb { background: #4a3a28; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #c8933a; }
 """
 
-# ── UI ────────────────────────────────────────────────────────────────────────
-with gr.Blocks(title="🍽️ Dish Image Generator — Gemini Free", css=css) as demo:
 
-    # ── Header ──────────────────────────────────────────────────────────────
+# ── Build UI ──────────────────────────────────────────────────────────────────
+with gr.Blocks(title="Dish Image Generator · FLUX.1-schnell", css=css) as demo:
+
+    # ── Hero ─────────────────────────────────────────────────────────────────
     gr.HTML("""
-    <div class="header-card">
-      <h1>🍽️ Dish Image Generator</h1>
-      <p>Powered by Google Gemini 2.0 Flash &nbsp;·&nbsp; <strong style="color:#6fcf6f">FREE via OpenRouter</strong> &nbsp;|&nbsp; Describe your dish, get a stunning photo</p>
+    <div class="hero">
+      <div class="hero-eyebrow">✦ &nbsp; AI Culinary Photography &nbsp; ✦</div>
+      <h1>The <em>Plateur</em></h1>
+      <p class="hero-sub">
+        Powered by <strong style="color:#f0c060">FLUX.1-schnell</strong> via Hugging Face InferenceClient
+        &nbsp;·&nbsp; <strong style="color:#5fcf7a">Completely FREE</strong> &nbsp;·&nbsp; Apache 2.0 licensed
+      </p>
+      <div class="hero-badges">
+        <span class="badge green">✦ $0.00 Cost</span>
+        <span class="badge">⚡ FLUX.1-schnell</span>
+        <span class="badge">🖼️ Up to 1344 px</span>
+        <span class="badge">🔓 Apache 2.0</span>
+        <span class="badge">🚀 1–4 steps</span>
+      </div>
     </div>
     """)
 
-    # ── API Key ──────────────────────────────────────────────────────────────
-    with gr.Group(elem_classes="panel"):
+    gr.HTML('<div style="height:8px"></div>')
+
+    # ── API Key — full width ──────────────────────────────────────────────────
+    with gr.Group(elem_classes="card"):
+        gr.HTML('<div class="card-title">🔑 &nbsp; Authentication</div>')
         api_key_input = gr.Textbox(
-            label="🔑  OpenRouter API Key",
-            placeholder="sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            label="Hugging Face API Token",
+            placeholder="hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
             type="password",
-            info="Free model — no credits charged. Get your key at openrouter.ai/keys",
+            info="Get a free token at huggingface.co/settings/tokens → New token → enable 'Make calls to Inference Providers'",
         )
 
-    gr.HTML("<div style='height:6px'></div>")
+    gr.HTML('<div style="height:8px"></div>')
 
-    # ── Main two-column layout ───────────────────────────────────────────────
+    # ── Two-column: Recipe Details  |  Generated Image ───────────────────────
     with gr.Row(equal_height=False):
 
-        # Left — inputs
-        with gr.Column(scale=1):
-            with gr.Group(elem_classes="panel"):
+        with gr.Column(scale=5, min_width=340):
+            with gr.Group(elem_classes="card"):
+                gr.HTML('<div class="card-title">🥕 &nbsp; Recipe Details</div>')
                 ingredients_input = gr.Textbox(
-                    label="🥕  Ingredients",
-                    placeholder="e.g. chicken, garlic, lemon, rosemary, olive oil, potatoes",
-                    lines=4,
-                    info="List the ingredients separated by commas.",
+                    label="Ingredients",
+                    placeholder="Please list all the ingredients in your dish, separated by commas. For example: 'chicken, garlic, lemon, rosemary'.",
+                    lines=3,
+                    info="List everything in your dish, separated by commas. The more detail, the better.",
                 )
                 description_input = gr.Textbox(
-                    label="📝  Dish Description",
+                    label="Dish Description",
                     placeholder=(
-                        "Describe the dish in detail — cooking style, plating, "
-                        "garnishes, mood, lighting …"
+                        "Describe your dish in vivid detail. For example: 'Herb-roasted chicken with crispy golden skin, surrounded by caramelized baby potatoes, drizzled with lemon-garlic butter, garnished with fresh rosemary sprigs in a cast-iron skillet.'"
                     ),
-                    lines=6,
-                    info="The richer your description, the better the image.",
-                )
-                aspect_dropdown = gr.Dropdown(
-                    label="🖼️  Aspect Ratio",
-                    choices=list(ASPECT_MAP.keys()),
-                    value=list(ASPECT_MAP.keys())[0],
-                    info="Gemini uses aspect ratios instead of fixed pixel sizes.",
-                )
-                generate_btn = gr.Button(
-                    "✨  Generate Dish Image",
-                    elem_classes="generate-btn",
+                    lines=5,
+                    info="Paint a vivid picture — describe the colors, textures, presentation, and atmosphere.",
                 )
 
-        # Right — output
-        with gr.Column(scale=1):
-            with gr.Group(elem_classes="panel"):
+        with gr.Column(scale=5, min_width=340):
+            with gr.Group(elem_classes="card"):
+                gr.HTML('<div class="card-title">🖼️ &nbsp; Generated Image</div>')
                 image_output = gr.Image(
-                    label="Generated Dish",
-                    type="filepath",
-                    elem_classes="image-output",
-                    height=460,
+                    label="", type="filepath",
+                    elem_classes="img-out", height=400, show_label=False,
                 )
                 status_output = gr.Textbox(
-                    label="Status",
-                    interactive=False,
-                    elem_classes="status-box",
-                    lines=2,
+                    label="", interactive=False,
+                    elem_classes="status-out", lines=2, show_label=False,
                 )
 
-    # ── Free model info banner ───────────────────────────────────────────────
+    gr.HTML('<div style="height:8px"></div>')
+
+    # ── Visual Style — full width ─────────────────────────────────────────────
+    with gr.Group(elem_classes="card"):
+        gr.HTML('<div class="card-title">🎨 &nbsp; Visual Style & Output Size</div>')
+        with gr.Row():
+            style_dropdown = gr.Dropdown(
+                label="Photography Style",
+                choices=list(STYLE_PRESETS.keys()),
+                value=list(STYLE_PRESETS.keys())[0],
+                info="Selects the lighting, surface, and mood of the final photo.",
+            )
+            size_dropdown = gr.Dropdown(
+                label="Output Size",
+                choices=list(SIZE_OPTIONS.keys()),
+                value=list(SIZE_OPTIONS.keys())[0],
+                info="Choose the canvas shape. Square works best for most food shots.",
+            )
+
+    gr.HTML('<div style="height:8px"></div>')
+
+    # ── Generation Settings — FULL WIDTH ─────────────────────────────────────
+    with gr.Group(elem_classes="card"):
+        gr.HTML('<div class="card-title">⚙️ &nbsp; Generation Settings</div>')
+
+        # Two sliders side by side using Gradio Row
+        with gr.Row(equal_height=True):
+
+            with gr.Column(scale=1):
+                steps_slider = gr.Slider(
+                    label="Inference Steps",
+                    minimum=1, maximum=8, step=1, value=4,
+                )
+                gr.HTML("""
+                <div class="setting-explainer">
+                  <div class="label">💡 What is Inference Steps?</div>
+                  <div class="text">
+                    Think of this as <strong>how many refinement passes</strong> the AI takes to draw your image.
+                    More steps = more detail and quality, but takes longer to generate.<br><br>
+                    FLUX.1-schnell is a <strong>speed-optimised "distilled" model</strong>, so it produces
+                    excellent results in just <strong>1–4 steps</strong> — far fewer than standard models
+                    that need 20–50 steps. Going above 4 rarely improves quality here.<br><br>
+                    <strong>Recommended:</strong> 4 steps for best quality &nbsp;·&nbsp; 1–2 steps for fastest preview.
+                  </div>
+                </div>
+                """)
+
+            with gr.Column(scale=1):
+                guidance_slider = gr.Slider(
+                    label="Guidance Scale",
+                    minimum=0.0, maximum=5.0, step=0.1, value=0.0,
+                )
+                gr.HTML("""
+                <div class="setting-explainer">
+                  <div class="label">💡 What is Guidance Scale?</div>
+                  <div class="text">
+                    This controls <strong>how strictly the AI follows your text prompt</strong>.
+                    A higher value makes the image stick closer to your description but can look
+                    over-saturated or unnatural. A lower value gives the AI more creative freedom.<br><br>
+                    For <em>FLUX.1-schnell</em>, this should <strong>always stay at 0.0</strong>.
+                    Schnell is a distilled model trained without classifier-free guidance, so turning
+                    it up actually <strong>hurts</strong> image quality rather than helping it.<br><br>
+                    <strong>Recommended:</strong> Keep at 0.0 for FLUX.1-schnell. Always.
+                  </div>
+                </div>
+                """)
+
+    gr.HTML('<div style="height:8px"></div>')
+
+    # ── Generate button — full width ──────────────────────────────────────────
+    generate_btn = gr.Button("✨  Generate Dish Image", elem_classes="gen-btn")
+
+    gr.HTML('<div style="height:8px"></div>')
+
+    # ── Info bar ──────────────────────────────────────────────────────────────
     gr.HTML("""
-    <div style="
-        margin-top:4px;
-        background:#1a2a1a;
-        border:1px solid #2a402a;
-        border-radius:12px;
-        padding:14px 20px;
-        font-size:0.82rem;
-        color:#7a6e61;
-        display:flex;
-        gap:28px;
-        flex-wrap:wrap;
-        align-items:center;
-    ">
-      <span style="color:#6fcf6f">✅ <strong style="color:#6fcf6f">Cost</strong> — $0.00 (FREE)</span>
-      <span style="color:#c4bdb4">⚡ <strong style="color:#c4bdb4">Model</strong> — google/gemini-2.0-flash-exp:free</span>
-      <span style="color:#c4bdb4">🖼️ <strong style="color:#c4bdb4">Sizes</strong> — Aspect ratio based (1:1, 4:3, 16:9 …)</span>
-      <span style="color:#e0a050">⚠️ Rate limits apply on free tier</span>
+    <div class="info-bar">
+      <div class="info-item free">✅ <strong>Cost</strong> — $0.00 free forever</div>
+      <div class="info-item">⚡ <strong>Model</strong> — black-forest-labs/FLUX.1-schnell</div>
+      <div class="info-item">🔗 <strong>Client</strong> — huggingface_hub InferenceClient</div>
+      <div class="info-item">📐 <strong>Sizes</strong> — 768–1344 px · 5 aspect ratios</div>
+      <div class="info-item">🔓 <strong>License</strong> — Apache 2.0</div>
+      <div class="info-item" style="color:#7a5a30">⚠️ Token needs <strong style="color:#c8933a">"Make calls to Inference Providers"</strong> permission</div>
     </div>
     """)
 
-    gr.HTML("<div style='height:8px'></div>")
+    gr.HTML('<div style="height:14px"></div>')
 
-    # ── Examples ────────────────────────────────────────────────────────────
-    gr.HTML("""
-    <p style="
-        font-family:'DM Sans',sans-serif;
-        font-size:0.78rem;
-        font-weight:500;
-        letter-spacing:0.08em;
-        text-transform:uppercase;
-        color: white;
-        margin:0 0 8px 4px;
-    ">✦ Example Recipes — click any row to load</p>
-    """)
-
+    # ── Examples ──────────────────────────────────────────────────────────────
+    gr.HTML('<div class="examples-label">✦ &nbsp; Example Recipes — click any row to load</div>')
     gr.Examples(
         examples=EXAMPLES,
-        inputs=[ingredients_input, description_input, aspect_dropdown],
+        inputs=[ingredients_input, description_input, style_dropdown, size_dropdown],
         label="",
         examples_per_page=5,
     )
 
-    # ── Wire up the button ───────────────────────────────────────────────────
+    # ── Wire up ───────────────────────────────────────────────────────────────
     generate_btn.click(
         fn=generate_dish_image,
-        inputs=[api_key_input, ingredients_input, description_input, aspect_dropdown],
+        inputs=[
+            api_key_input, ingredients_input, description_input,
+            style_dropdown, size_dropdown, steps_slider, guidance_slider,
+        ],
         outputs=[image_output, status_output],
     )
 
-# ── Entry point ───────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     demo.launch(share=True)
